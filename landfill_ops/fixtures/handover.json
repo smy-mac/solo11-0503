@@ -1,0 +1,1617 @@
+[
+  {
+    "op": "liquid.configure",
+    "data": {
+      "request": "demo-001",
+      "at": "2042-01-01T00:01:00Z",
+      "wells": {
+        "WA": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-30-None",
+            "liters": 30
+          },
+          "zero_mm": 0,
+          "mm_per_l": 1,
+          "limit_mm": 80,
+          "recover_mm": 60,
+          "tolerance_mm": 0,
+          "drain_ok": true
+        },
+        "WB": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-0-None",
+            "liters": 0
+          },
+          "zero_mm": 0,
+          "mm_per_l": 1,
+          "limit_mm": 80,
+          "recover_mm": 60,
+          "tolerance_mm": 0,
+          "drain_ok": true
+        },
+        "WC": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-100-None",
+            "liters": 100
+          },
+          "zero_mm": 0,
+          "mm_per_l": 1,
+          "limit_mm": 80,
+          "recover_mm": 60,
+          "tolerance_mm": 0,
+          "drain_ok": true
+        },
+        "WG": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-55-None",
+            "liters": 55
+          },
+          "zero_mm": 0,
+          "mm_per_l": 1,
+          "limit_mm": 80,
+          "recover_mm": 60,
+          "tolerance_mm": 0,
+          "drain_ok": true
+        },
+        "WN": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-31-None",
+            "liters": 31
+          },
+          "zero_mm": 0,
+          "mm_per_l": 1,
+          "limit_mm": 80,
+          "recover_mm": 60,
+          "tolerance_mm": 0,
+          "drain_ok": true
+        }
+      },
+      "pools": {
+        "PA": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-0-150",
+            "liters": 0
+          },
+          "capacity": 150
+        },
+        "PC": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-80-100",
+            "liters": 80
+          },
+          "capacity": 100
+        },
+        "PG": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-0-100",
+            "liters": 0
+          },
+          "capacity": 100
+        },
+        "PN": {
+          "category": "raw",
+          "opening": {
+            "origin": "opening-0-200",
+            "liters": 0
+          },
+          "capacity": 200
+        }
+      },
+      "pumps": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "trucks": {
+        "T": {
+          "category": "raw",
+          "capacity": 40
+        }
+      },
+      "facilities": {
+        "R": {
+          "category": "raw",
+          "qualified": true
+        }
+      },
+      "exceptions": {
+        "holding": "raw"
+      }
+    }
+  },
+  {
+    "op": "cell.configure",
+    "data": {
+      "request": "demo-002",
+      "at": "2042-01-01T00:02:00Z",
+      "units": {
+        "U": {
+          "capacity": 300,
+          "categories": [
+            "domestic"
+          ]
+        }
+      },
+      "faces": {
+        "A": {
+          "unit": "U",
+          "well": "WA",
+          "area": 10,
+          "capacity": 60,
+          "channels": [
+            "lane-A"
+          ],
+          "exclusive": [
+            "zone-A"
+          ],
+          "exception": "exception:holding",
+          "coefficients": {
+            "bare": 1,
+            "covered": "0.2",
+            "damaged": "0.8"
+          }
+        },
+        "B": {
+          "unit": "U",
+          "well": "WB",
+          "area": 10,
+          "capacity": 60,
+          "channels": [
+            "lane-B"
+          ],
+          "exclusive": [
+            "zone-B"
+          ],
+          "exception": "exception:holding",
+          "coefficients": {
+            "bare": 1,
+            "covered": "0.2",
+            "damaged": "0.8"
+          }
+        },
+        "C": {
+          "unit": "U",
+          "well": "WC",
+          "area": 10,
+          "capacity": 60,
+          "channels": [
+            "lane-C"
+          ],
+          "exclusive": [
+            "zone-C"
+          ],
+          "exception": "exception:holding",
+          "coefficients": {
+            "bare": 1,
+            "covered": "0.2",
+            "damaged": "0.8"
+          }
+        },
+        "G": {
+          "unit": "U",
+          "well": "WG",
+          "area": 10,
+          "capacity": 60,
+          "channels": [
+            "lane-G"
+          ],
+          "exclusive": [
+            "zone-G"
+          ],
+          "exception": "exception:holding",
+          "coefficients": {
+            "bare": 1,
+            "covered": "0.2",
+            "damaged": "0.8"
+          }
+        },
+        "N": {
+          "unit": "U",
+          "well": "WN",
+          "area": 10,
+          "capacity": 60,
+          "channels": [
+            "lane-N"
+          ],
+          "exclusive": [
+            "zone-N"
+          ],
+          "exception": "exception:holding",
+          "coefficients": {
+            "bare": 1,
+            "covered": "0.2",
+            "damaged": "0.8"
+          }
+        }
+      }
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-003",
+      "at": "2042-01-01T00:03:00Z",
+      "well": "WA",
+      "mm": 30,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-001"
+      }
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-004",
+      "at": "2042-01-01T00:04:00Z",
+      "face": "A",
+      "scope": "liner",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-005",
+      "at": "2042-01-01T00:05:00Z",
+      "face": "A",
+      "scope": "drain",
+      "well": "WA",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.activate",
+    "data": {
+      "request": "demo-006",
+      "at": "2042-01-01T00:06:00Z",
+      "face": "A"
+    },
+    "state": "open"
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-007",
+      "at": "2042-01-01T00:07:00Z",
+      "well": "WB",
+      "mm": 0,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-001"
+      }
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-008",
+      "at": "2042-01-01T00:08:00Z",
+      "face": "B",
+      "scope": "liner",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-009",
+      "at": "2042-01-01T00:09:00Z",
+      "face": "B",
+      "scope": "drain",
+      "well": "WB",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.activate",
+    "data": {
+      "request": "demo-010",
+      "at": "2042-01-01T00:10:00Z",
+      "face": "B"
+    },
+    "state": "open"
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-011",
+      "at": "2042-01-01T00:11:00Z",
+      "well": "WC",
+      "mm": 100,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-001"
+      }
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-012",
+      "at": "2042-01-01T00:12:00Z",
+      "face": "C",
+      "scope": "liner",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-013",
+      "at": "2042-01-01T00:13:00Z",
+      "face": "C",
+      "scope": "drain",
+      "well": "WC",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.activate",
+    "data": {
+      "request": "demo-014",
+      "at": "2042-01-01T00:14:00Z",
+      "face": "C"
+    },
+    "state": "restricted"
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-015",
+      "at": "2042-01-01T00:15:00Z",
+      "well": "WG",
+      "mm": 55,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-001"
+      }
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-016",
+      "at": "2042-01-01T00:16:00Z",
+      "face": "G",
+      "scope": "liner",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-017",
+      "at": "2042-01-01T00:17:00Z",
+      "face": "G",
+      "scope": "drain",
+      "well": "WG",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.activate",
+    "data": {
+      "request": "demo-018",
+      "at": "2042-01-01T00:18:00Z",
+      "face": "G"
+    },
+    "state": "open"
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-019",
+      "at": "2042-01-01T00:19:00Z",
+      "well": "WN",
+      "mm": 31,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-001"
+      }
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-020",
+      "at": "2042-01-01T00:20:00Z",
+      "face": "N",
+      "scope": "liner",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.inspect",
+    "data": {
+      "request": "demo-021",
+      "at": "2042-01-01T00:21:00Z",
+      "face": "N",
+      "scope": "drain",
+      "well": "WN",
+      "ok": true
+    }
+  },
+  {
+    "op": "cell.activate",
+    "data": {
+      "request": "demo-022",
+      "at": "2042-01-01T00:22:00Z",
+      "face": "N"
+    },
+    "state": "open"
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-023",
+      "at": "2042-01-01T00:23:00Z",
+      "id": "un-A",
+      "face": "A",
+      "kind": "unload",
+      "crew": "crew",
+      "equipment": "machine-unload",
+      "channels": [
+        "lane-A"
+      ],
+      "category": "domestic",
+      "volume": 25
+    }
+  },
+  {
+    "op": "cell.unload",
+    "data": {
+      "request": "demo-024",
+      "at": "2042-01-01T00:24:00Z",
+      "id": "BA",
+      "job": "un-A",
+      "face": "A",
+      "category": "domestic",
+      "mass": 100,
+      "volume": 25,
+      "receipt": "demo-024"
+    }
+  },
+  {
+    "op": "cell.finish",
+    "data": {
+      "request": "demo-025",
+      "at": "2042-01-01T00:25:00Z",
+      "id": "un-A"
+    }
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-026",
+      "at": "2042-01-01T00:26:00Z",
+      "id": "co-A",
+      "face": "A",
+      "kind": "compact",
+      "crew": "crew",
+      "equipment": "machine-compact",
+      "channels": [
+        "lane-A"
+      ]
+    }
+  },
+  {
+    "op": "cell.compact",
+    "data": {
+      "request": "demo-027",
+      "at": "2042-01-01T00:27:00Z",
+      "job": "co-A",
+      "face": "A",
+      "batch": "BA",
+      "layer": "LA",
+      "mass": 100,
+      "loose": 25,
+      "volume": 20,
+      "receipt": "demo-027"
+    }
+  },
+  {
+    "op": "cell.finish",
+    "data": {
+      "request": "demo-028",
+      "at": "2042-01-01T00:28:00Z",
+      "id": "co-A"
+    }
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-029",
+      "at": "2042-01-01T00:29:00Z",
+      "id": "cv-A",
+      "face": "A",
+      "kind": "cover",
+      "crew": "crew",
+      "equipment": "machine-cover",
+      "channels": [
+        "lane-A"
+      ]
+    }
+  },
+  {
+    "op": "cell.cover",
+    "data": {
+      "request": "demo-030",
+      "at": "2042-01-01T00:30:00Z",
+      "job": "cv-A",
+      "face": "A",
+      "layer": "LA",
+      "mass": 5,
+      "volume": 1,
+      "receipt": "demo-030"
+    }
+  },
+  {
+    "op": "cell.finish",
+    "data": {
+      "request": "demo-031",
+      "at": "2042-01-01T00:31:00Z",
+      "id": "cv-A"
+    }
+  },
+  {
+    "op": "liquid.accrue",
+    "data": {
+      "request": "demo-032",
+      "at": "2042-01-01T00:32:00Z",
+      "face": "A",
+      "shift": "covered",
+      "start": "2042-01-01T00:31:00Z",
+      "end": "2042-01-01T00:32:00Z",
+      "production_per_kg": 0,
+      "rain": [
+        {
+          "id": "rain-covered",
+          "start": "2042-01-01T00:31:00Z",
+          "end": "2042-01-01T00:32:00Z",
+          "mm": 10
+        }
+      ]
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-033",
+      "at": "2042-01-01T00:33:00Z",
+      "well": "WA",
+      "mm": 50,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-032"
+      }
+    }
+  },
+  {
+    "op": "liquid.pump-plan",
+    "data": {
+      "request": "demo-034",
+      "at": "2042-01-01T00:34:00Z",
+      "id": "reset-A",
+      "well": "WA",
+      "pool": "PA",
+      "pump": "P1",
+      "liters": 20
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-035",
+      "at": "2042-01-01T00:35:00Z",
+      "plan": "reset-A",
+      "generation": 1,
+      "liters": 20,
+      "receipt": "demo-035"
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-036",
+      "at": "2042-01-01T00:36:00Z",
+      "well": "WA",
+      "mm": 30,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-035"
+      }
+    }
+  },
+  {
+    "op": "cell.damage",
+    "data": {
+      "request": "demo-037",
+      "at": "2042-01-01T00:37:00Z",
+      "face": "A",
+      "receipt": "demo-037"
+    }
+  },
+  {
+    "op": "liquid.accrue",
+    "data": {
+      "request": "demo-038",
+      "at": "2042-01-01T00:38:00Z",
+      "face": "A",
+      "shift": "damaged",
+      "start": "2042-01-01T00:37:00Z",
+      "end": "2042-01-01T00:38:00Z",
+      "production_per_kg": 0,
+      "rain": [
+        {
+          "id": "rain-damaged",
+          "start": "2042-01-01T00:37:00Z",
+          "end": "2042-01-01T00:38:00Z",
+          "mm": 10
+        }
+      ]
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-039",
+      "at": "2042-01-01T00:39:00Z",
+      "well": "WA",
+      "mm": 110,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-038"
+      }
+    },
+    "state": "pending"
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-040",
+      "at": "2042-01-01T00:40:00Z",
+      "id": "cv-A-repair",
+      "face": "A",
+      "kind": "cover",
+      "crew": "crew",
+      "equipment": "machine-cover",
+      "channels": [
+        "lane-A"
+      ]
+    }
+  },
+  {
+    "op": "cell.cover",
+    "data": {
+      "request": "demo-041",
+      "at": "2042-01-01T00:41:00Z",
+      "job": "cv-A-repair",
+      "face": "A",
+      "layer": "LA",
+      "mass": 5,
+      "volume": 1,
+      "receipt": "demo-041"
+    }
+  },
+  {
+    "op": "cell.finish",
+    "data": {
+      "request": "demo-042",
+      "at": "2042-01-01T00:42:00Z",
+      "id": "cv-A-repair"
+    }
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-043",
+      "at": "2042-01-01T00:43:00Z",
+      "id": "blocked",
+      "face": "A",
+      "kind": "unload",
+      "crew": "x",
+      "equipment": "x",
+      "channels": [
+        "lane-A"
+      ],
+      "category": "domestic",
+      "volume": 1
+    },
+    "reasons": [
+      "face_unavailable"
+    ]
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-044",
+      "at": "2042-01-01T00:44:00Z",
+      "id": "un-B",
+      "face": "B",
+      "kind": "unload",
+      "crew": "crew",
+      "equipment": "machine-unload",
+      "channels": [
+        "lane-B"
+      ],
+      "category": "domestic",
+      "volume": 1
+    }
+  },
+  {
+    "op": "cell.finish",
+    "data": {
+      "request": "demo-045",
+      "at": "2042-01-01T00:45:00Z",
+      "id": "un-B",
+      "state": "cancelled"
+    },
+    "state": "cancelled"
+  },
+  {
+    "op": "liquid.pump-plan",
+    "data": {
+      "request": "demo-046",
+      "at": "2042-01-01T00:46:00Z",
+      "id": "lower-A",
+      "well": "WA",
+      "pool": "PA",
+      "pump": "P1",
+      "liters": 50
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-047",
+      "at": "2042-01-01T00:47:00Z",
+      "plan": "lower-A",
+      "generation": 1,
+      "liters": 50,
+      "receipt": "demo-047"
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-048",
+      "at": "2042-01-01T00:48:00Z",
+      "well": "WA",
+      "mm": 60,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-047"
+      }
+    }
+  },
+  {
+    "op": "liquid.accrue",
+    "data": {
+      "request": "demo-049",
+      "at": "2042-01-01T00:49:00Z",
+      "face": "A",
+      "shift": "nonzero",
+      "start": "2042-01-01T00:48:00Z",
+      "end": "2042-01-01T00:49:00Z",
+      "production_per_kg": "0.01",
+      "rain": [
+        {
+          "id": "rain-nonzero",
+          "start": "2042-01-01T00:48:00Z",
+          "end": "2042-01-01T00:49:00Z",
+          "mm": 10
+        }
+      ]
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-050",
+      "at": "2042-01-01T00:50:00Z",
+      "well": "WA",
+      "mm": 81,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-049"
+      }
+    },
+    "state": "pending"
+  },
+  {
+    "op": "liquid.pump-plan",
+    "data": {
+      "request": "demo-051",
+      "at": "2042-01-01T00:51:00Z",
+      "id": "old-C",
+      "well": "WC",
+      "pool": "PC",
+      "pump": "P2",
+      "liters": 50
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-052",
+      "at": "2042-01-01T00:52:00Z",
+      "plan": "old-C",
+      "generation": 1,
+      "liters": 20,
+      "receipt": "demo-052"
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-053",
+      "at": "2042-01-01T00:53:00Z",
+      "plan": "old-C",
+      "generation": 1,
+      "liters": 1,
+      "receipt": "demo-053"
+    },
+    "reasons": [
+      "destination_full"
+    ]
+  },
+  {
+    "op": "liquid.pump-fault",
+    "data": {
+      "request": "demo-054",
+      "at": "2042-01-01T00:54:00Z",
+      "pump": "P2",
+      "generation": 1
+    }
+  },
+  {
+    "op": "liquid.dispatch",
+    "data": {
+      "request": "demo-055",
+      "at": "2042-01-01T00:55:00Z",
+      "id": "first-C",
+      "pool": "PC",
+      "truck": "T",
+      "facility": "R",
+      "start": "2042-01-01T00:01:00Z",
+      "end": "2042-01-01T05:00:00Z",
+      "liters": 30
+    }
+  },
+  {
+    "op": "liquid.load",
+    "data": {
+      "request": "demo-056",
+      "at": "2042-01-01T00:56:00Z",
+      "trip": "first-C",
+      "liters": 20,
+      "receipt": "demo-056"
+    }
+  },
+  {
+    "op": "liquid.depart",
+    "data": {
+      "request": "demo-057",
+      "at": "2042-01-01T00:57:00Z",
+      "trip": "first-C",
+      "receipt": "demo-057"
+    }
+  },
+  {
+    "op": "liquid.sign",
+    "data": {
+      "request": "demo-058",
+      "at": "2042-01-01T00:58:00Z",
+      "trip": "first-C",
+      "facility": "R",
+      "driver_liters": 15,
+      "facility_liters": 15,
+      "facility_witness": "R-meter",
+      "receipt": "demo-058"
+    }
+  },
+  {
+    "op": "liquid.return",
+    "data": {
+      "request": "demo-059",
+      "at": "2042-01-01T00:59:00Z",
+      "trip": "first-C",
+      "pool": "PC",
+      "liters": 5,
+      "receipt": "demo-059"
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-060",
+      "at": "2042-01-01T01:00:00Z",
+      "plan": "old-C",
+      "generation": 1,
+      "liters": 1,
+      "receipt": "demo-060"
+    },
+    "reasons": [
+      "pump_plan_obsolete"
+    ]
+  },
+  {
+    "op": "liquid.pump-test",
+    "data": {
+      "request": "demo-061",
+      "at": "2042-01-01T01:01:00Z",
+      "pump": "P2",
+      "generation": 1,
+      "passed": true,
+      "receipt": "demo-061"
+    },
+    "reasons": [
+      "old_pump_generation"
+    ]
+  },
+  {
+    "op": "liquid.pump-test",
+    "data": {
+      "request": "demo-062",
+      "at": "2042-01-01T01:02:00Z",
+      "pump": "P2",
+      "generation": 2,
+      "passed": true,
+      "receipt": "demo-062"
+    }
+  },
+  {
+    "op": "liquid.pump-plan",
+    "data": {
+      "request": "demo-063",
+      "at": "2042-01-01T01:03:00Z",
+      "id": "new-C",
+      "well": "WC",
+      "pool": "PC",
+      "pump": "P2",
+      "liters": 30
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-064",
+      "at": "2042-01-01T01:04:00Z",
+      "plan": "new-C",
+      "generation": 2,
+      "liters": 30,
+      "receipt": "demo-064"
+    },
+    "reasons": [
+      "destination_full"
+    ]
+  },
+  {
+    "op": "liquid.dispatch",
+    "data": {
+      "request": "demo-065",
+      "at": "2042-01-01T01:05:00Z",
+      "id": "second-C",
+      "pool": "PC",
+      "truck": "T",
+      "facility": "R",
+      "start": "2042-01-01T00:01:00Z",
+      "end": "2042-01-01T05:00:00Z",
+      "liters": 15
+    }
+  },
+  {
+    "op": "liquid.load",
+    "data": {
+      "request": "demo-066",
+      "at": "2042-01-01T01:06:00Z",
+      "trip": "second-C",
+      "liters": 15,
+      "receipt": "demo-066"
+    }
+  },
+  {
+    "op": "liquid.depart",
+    "data": {
+      "request": "demo-067",
+      "at": "2042-01-01T01:07:00Z",
+      "trip": "second-C",
+      "receipt": "demo-067"
+    }
+  },
+  {
+    "op": "liquid.sign",
+    "data": {
+      "request": "demo-068",
+      "at": "2042-01-01T01:08:00Z",
+      "trip": "second-C",
+      "facility": "R",
+      "driver_liters": 15,
+      "facility_liters": 15,
+      "facility_witness": "R-meter",
+      "receipt": "demo-068"
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-069",
+      "at": "2042-01-01T01:09:00Z",
+      "plan": "new-C",
+      "generation": 2,
+      "liters": 30,
+      "receipt": "demo-069"
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-070",
+      "at": "2042-01-01T01:10:00Z",
+      "well": "WC",
+      "mm": 50,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-069"
+      }
+    }
+  },
+  {
+    "op": "liquid.pump-plan",
+    "data": {
+      "request": "demo-071",
+      "at": "2042-01-01T01:11:00Z",
+      "id": "normal-N",
+      "well": "WN",
+      "pool": "PN",
+      "pump": "P4",
+      "liters": 21
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-072",
+      "at": "2042-01-01T01:12:00Z",
+      "plan": "normal-N",
+      "generation": 1,
+      "liters": 21,
+      "receipt": "demo-072"
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-073",
+      "at": "2042-01-01T01:13:00Z",
+      "well": "WN",
+      "mm": 10,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-072"
+      }
+    }
+  },
+  {
+    "op": "liquid.dispatch",
+    "data": {
+      "request": "demo-074",
+      "at": "2042-01-01T01:14:00Z",
+      "id": "normal-N",
+      "pool": "PN",
+      "truck": "T",
+      "facility": "R",
+      "start": "2042-01-01T00:01:00Z",
+      "end": "2042-01-01T05:00:00Z",
+      "liters": 21
+    }
+  },
+  {
+    "op": "liquid.load",
+    "data": {
+      "request": "demo-075",
+      "at": "2042-01-01T01:15:00Z",
+      "trip": "normal-N",
+      "liters": 21,
+      "receipt": "demo-075"
+    }
+  },
+  {
+    "op": "liquid.depart",
+    "data": {
+      "request": "demo-076",
+      "at": "2042-01-01T01:16:00Z",
+      "trip": "normal-N",
+      "receipt": "demo-076"
+    }
+  },
+  {
+    "op": "liquid.sign",
+    "data": {
+      "request": "demo-077",
+      "at": "2042-01-01T01:17:00Z",
+      "trip": "normal-N",
+      "facility": "R",
+      "driver_liters": 21,
+      "facility_liters": 21,
+      "facility_witness": "R-meter",
+      "receipt": "demo-077"
+    }
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-078",
+      "at": "2042-01-01T01:18:00Z",
+      "id": "un-G",
+      "face": "G",
+      "kind": "unload",
+      "crew": "crew",
+      "equipment": "machine-unload",
+      "channels": [
+        "lane-G"
+      ],
+      "category": "domestic",
+      "volume": 25
+    }
+  },
+  {
+    "op": "cell.unload",
+    "data": {
+      "request": "demo-079",
+      "at": "2042-01-01T01:19:00Z",
+      "id": "BG",
+      "job": "un-G",
+      "face": "G",
+      "category": "domestic",
+      "mass": 100,
+      "volume": 25,
+      "receipt": "demo-079"
+    }
+  },
+  {
+    "op": "cell.finish",
+    "data": {
+      "request": "demo-080",
+      "at": "2042-01-01T01:20:00Z",
+      "id": "un-G"
+    }
+  },
+  {
+    "op": "cell.claim",
+    "data": {
+      "request": "demo-081",
+      "at": "2042-01-01T01:21:00Z",
+      "id": "co-G",
+      "face": "G",
+      "kind": "compact",
+      "crew": "crew",
+      "equipment": "machine-compact",
+      "channels": [
+        "lane-G"
+      ]
+    }
+  },
+  {
+    "op": "cell.compact",
+    "data": {
+      "request": "demo-082",
+      "at": "2042-01-01T01:22:00Z",
+      "job": "co-G",
+      "face": "G",
+      "batch": "BG",
+      "layer": "LG",
+      "mass": 100,
+      "loose": 25,
+      "volume": 20,
+      "receipt": "demo-082"
+    }
+  },
+  {
+    "op": "cell.finish",
+    "data": {
+      "request": "demo-083",
+      "at": "2042-01-01T01:23:00Z",
+      "id": "co-G"
+    }
+  },
+  {
+    "op": "gas.configure",
+    "data": {
+      "request": "demo-084",
+      "at": "2042-01-01T01:24:00Z",
+      "flares": {
+        "F": {
+          "capacity": 200
+        }
+      },
+      "branches": {
+        "J": {
+          "flare": "F",
+          "capacity": 150
+        }
+      },
+      "wells": {
+        "GA": {
+          "layer": "LG",
+          "branch": "J",
+          "sump": "WG",
+          "exception": "exception:holding",
+          "margin_mm": 50,
+          "oxygen_limit": "0.02",
+          "oxygen_stop": "0.05",
+          "liquid_stop": 20,
+          "vacuum_min": 1,
+          "vacuum_max": 100,
+          "max_sl": 150,
+          "limited_sl": 20
+        },
+        "GB": {
+          "layer": "LG",
+          "branch": "J",
+          "sump": "WG",
+          "exception": "exception:holding",
+          "margin_mm": 50,
+          "oxygen_limit": "0.02",
+          "oxygen_stop": "0.05",
+          "liquid_stop": 20,
+          "vacuum_min": 1,
+          "vacuum_max": 100,
+          "max_sl": 150,
+          "limited_sl": 20
+        }
+      }
+    }
+  },
+  {
+    "op": "gas.observe",
+    "data": {
+      "request": "demo-085",
+      "at": "2042-01-01T01:25:00Z",
+      "well": "GA",
+      "layer": "LG",
+      "geometry": 1,
+      "repair_generation": 0,
+      "mouth_mm": 2000,
+      "depth_mm": 2000,
+      "screen_low": 1200,
+      "screen_high": 1800,
+      "vacuum_pa": 10,
+      "methane": "0.5",
+      "oxygen": "0.01",
+      "other": "0.49",
+      "liquid_mm": 0
+    }
+  },
+  {
+    "op": "gas.observe",
+    "data": {
+      "request": "demo-086",
+      "at": "2042-01-01T01:26:00Z",
+      "well": "GB",
+      "layer": "LG",
+      "geometry": 1,
+      "repair_generation": 0,
+      "mouth_mm": 2000,
+      "depth_mm": 2000,
+      "screen_low": 300,
+      "screen_high": 800,
+      "vacuum_pa": 10,
+      "methane": "0.5",
+      "oxygen": "0.01",
+      "other": "0.49",
+      "liquid_mm": 0
+    }
+  },
+  {
+    "op": "gas.group",
+    "data": {
+      "request": "demo-087",
+      "at": "2042-01-01T01:27:00Z",
+      "id": "initial",
+      "window": "W1",
+      "requests": {
+        "GA": 100,
+        "GB": 40
+      }
+    }
+  },
+  {
+    "op": "gas.group",
+    "data": {
+      "request": "demo-088",
+      "at": "2042-01-01T01:28:00Z",
+      "id": "overflow",
+      "window": "W1",
+      "requests": {
+        "GB": 11
+      }
+    },
+    "reasons": [
+      "gas_throughput"
+    ]
+  },
+  {
+    "op": "cell.survey",
+    "data": {
+      "request": "demo-089",
+      "at": "2042-01-01T01:29:00Z",
+      "face": "G",
+      "bounds": [
+        {
+          "layer": "LG",
+          "bottom": 0,
+          "top": 1600
+        }
+      ],
+      "receipt": "demo-089"
+    }
+  },
+  {
+    "op": "gas.extract",
+    "data": {
+      "request": "demo-090",
+      "at": "2042-01-01T01:30:00Z",
+      "well": "GA",
+      "group": "initial",
+      "window": "W1",
+      "sl": 1,
+      "liquid_mm": 0,
+      "condensate_liters": 0,
+      "methane": "0.5",
+      "oxygen": "0.01",
+      "other": "0.49",
+      "receipt": "demo-090"
+    },
+    "reasons": [
+      "extraction_unauthorized"
+    ]
+  },
+  {
+    "op": "gas.extract",
+    "data": {
+      "request": "demo-091",
+      "at": "2042-01-01T01:31:00Z",
+      "well": "GB",
+      "group": "initial",
+      "window": "W1",
+      "sl": 40,
+      "liquid_mm": 0,
+      "condensate_liters": 0,
+      "methane": "0.5",
+      "oxygen": "0.01",
+      "other": "0.49",
+      "receipt": "demo-091"
+    }
+  },
+  {
+    "op": "gas.repair",
+    "data": {
+      "request": "demo-092",
+      "at": "2042-01-01T01:32:00Z",
+      "well": "GA",
+      "screen_low": 900,
+      "screen_high": 1400,
+      "condensate_liters": 10,
+      "receipt": "demo-092"
+    }
+  },
+  {
+    "op": "gas.observe",
+    "data": {
+      "request": "demo-093",
+      "at": "2042-01-01T01:33:00Z",
+      "well": "GA",
+      "layer": "LG",
+      "geometry": 2,
+      "repair_generation": 1,
+      "mouth_mm": 2000,
+      "depth_mm": 2000,
+      "screen_low": 900,
+      "screen_high": 1400,
+      "vacuum_pa": 10,
+      "methane": "0.5",
+      "oxygen": "0.01",
+      "other": "0.49",
+      "liquid_mm": 0
+    }
+  },
+  {
+    "op": "gas.restore",
+    "data": {
+      "request": "demo-094",
+      "at": "2042-01-01T01:34:00Z",
+      "well": "GA",
+      "repair": "demo-092"
+    },
+    "reasons": [
+      "repair_head_sample_missing"
+    ]
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-095",
+      "at": "2042-01-01T01:35:00Z",
+      "well": "WG",
+      "mm": 65,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-092"
+      }
+    },
+    "state": "verified"
+  },
+  {
+    "op": "gas.restore",
+    "data": {
+      "request": "demo-096",
+      "at": "2042-01-01T01:36:00Z",
+      "well": "GA",
+      "repair": "demo-092"
+    },
+    "reasons": [
+      "repair_sump_unavailable"
+    ]
+  },
+  {
+    "op": "liquid.pump-plan",
+    "data": {
+      "request": "demo-097",
+      "at": "2042-01-01T01:37:00Z",
+      "id": "lower-G",
+      "well": "WG",
+      "pool": "PG",
+      "pump": "P3",
+      "liters": 5
+    }
+  },
+  {
+    "op": "liquid.pump",
+    "data": {
+      "request": "demo-098",
+      "at": "2042-01-01T01:38:00Z",
+      "plan": "lower-G",
+      "generation": 1,
+      "liters": 5,
+      "receipt": "demo-098"
+    }
+  },
+  {
+    "op": "liquid.inspect",
+    "data": {
+      "request": "demo-099",
+      "at": "2042-01-01T01:39:00Z",
+      "well": "WG",
+      "mm": 60,
+      "generation": 1,
+      "balance_seq": {
+        "seq_of": "demo-098"
+      }
+    }
+  },
+  {
+    "op": "gas.restore",
+    "data": {
+      "request": "demo-100",
+      "at": "2042-01-01T01:40:00Z",
+      "well": "GA",
+      "repair": "demo-092"
+    },
+    "state": "available"
+  },
+  {
+    "op": "gas.group",
+    "data": {
+      "request": "demo-101",
+      "at": "2042-01-01T01:41:00Z",
+      "id": "terminal",
+      "window": "W2",
+      "requests": {
+        "GA": 100
+      }
+    }
+  },
+  {
+    "op": "gas.extract",
+    "data": {
+      "request": "demo-102",
+      "at": "2042-01-01T01:42:00Z",
+      "well": "GA",
+      "group": "terminal",
+      "window": "W2",
+      "sl": 100,
+      "liquid_mm": 0,
+      "condensate_liters": 0,
+      "methane": "0.5",
+      "oxygen": "0.01",
+      "other": "0.49",
+      "receipt": "demo-102"
+    }
+  },
+  {
+    "op": "gas.flare-receipt",
+    "data": {
+      "request": "demo-103",
+      "at": "2042-01-01T01:43:00Z",
+      "flare": "F",
+      "window": "W2",
+      "kind": "ignite",
+      "receipt": "demo-103"
+    }
+  },
+  {
+    "op": "gas.flare-receipt",
+    "data": {
+      "request": "demo-104",
+      "at": "2042-01-01T01:44:00Z",
+      "flare": "F",
+      "window": "W2",
+      "kind": "stable",
+      "receipt": "demo-104"
+    }
+  },
+  {
+    "op": "gas.flare-receipt",
+    "data": {
+      "request": "demo-105",
+      "at": "2042-01-01T01:45:00Z",
+      "flare": "F",
+      "window": "W2",
+      "kind": "burn",
+      "share": "demo-102",
+      "interval": "demo-104",
+      "sl": 30,
+      "receipt": "demo-105"
+    }
+  },
+  {
+    "op": "gas.flare-receipt",
+    "data": {
+      "request": "demo-106",
+      "at": "2042-01-01T01:46:00Z",
+      "flare": "F",
+      "window": "W2",
+      "kind": "extinguish",
+      "receipt": "demo-106"
+    }
+  },
+  {
+    "op": "gas.flare-receipt",
+    "data": {
+      "request": "demo-107",
+      "at": "2042-01-01T01:47:00Z",
+      "flare": "F",
+      "window": "W2",
+      "kind": "unburned",
+      "share": "demo-102",
+      "sl": 50,
+      "receipt": "demo-107"
+    }
+  },
+  {
+    "op": "gas.flare-receipt",
+    "data": {
+      "request": "demo-108",
+      "at": "2042-01-01T01:48:00Z",
+      "flare": "F",
+      "window": "W2",
+      "kind": "burn",
+      "share": "demo-102",
+      "interval": "demo-104",
+      "sl": 20,
+      "receipt": "demo-108"
+    },
+    "state": "pending"
+  }
+]
