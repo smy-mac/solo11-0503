@@ -24,6 +24,8 @@ def dispatch(tx, d):
     require(pool['category'] == tank['category'] == facility['category'], 'liquid_category_mismatch')
     locked = sum(q(row['remaining']) for row in tx.all('trip').values() if row['state'] == 'loading' and row['pool'] == d['pool'])
     require(liters <= min(q(pool['liters']) - locked, q(tank['capacity'])), 'dispatch_capacity')
+    from . import corrections
+    corrections.ensure_dispatch_capacity(tx, d['pool'], liters, tx.at)
     tx.put('trip', d['id'], {**d, 'start': start, 'end': end, 'remaining': liters, 'loaded': 0,
                             'delivered': 0, 'returned': 0, 'loss': 0, 'state': 'loading'}, new=True)
     tx.put('truck', d['truck'], {**truck, 'trip': d['id']})
@@ -31,12 +33,19 @@ def dispatch(tx, d):
 
 def load(tx, d):
     from .liquid import move
+    from . import corrections
     key = d['trip']
     trip = tx.get('trip', key)
     amount = qty(d['liters'], True)
     require(trip['state'] == 'loading' and trip['at'] <= tx.at <= trip['end'], 'trip_not_loading')
     require(amount <= q(trip['remaining']), 'load_commitment_exceeded')
-    move(tx, 'pool:' + trip['pool'], 'truck:' + trip['truck'], amount)
+    slices = corrections.load_slices(tx, trip, amount)
+    if slices is None:
+        move(tx, 'pool:' + trip['pool'], 'truck:' + trip['truck'], amount)
+    else:
+        # 按全局可行安排选择池内来源，绝不按原 FIFO 顺序吃掉已留给更正的雨段 lot。
+        for origin, part in slices:
+            move(tx, 'pool:' + trip['pool'], 'truck:' + trip['truck'], part, origin)
     tx.put('trip', key, {**trip, 'remaining': q(trip['remaining']) - amount, 'loaded': q(trip['loaded']) + amount})
 
 

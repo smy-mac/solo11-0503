@@ -206,6 +206,8 @@ def discrepancy(tx, key, well, place, current, revised):
     tx.put('rain_difference', key, {'well': well, 'position': place, 'credited': current, 'revised': revised,
                                     'state': 'pending', 'responsibility': 'liquid'})
     pending(tx, well, 'difference:' + key, True)
+    from . import corrections
+    corrections.void_sheets_for_rain(tx, key, 'rain_evidence_recomputed')
 
 
 def accrue(tx, d):
@@ -254,6 +256,8 @@ def accrue(tx, d):
                 if diff and diff['state'] == 'pending':
                     tx.put('rain_difference', rain_id, {**diff, 'revised': amount, 'state': 'resolved', 'witness': evidence})
                     pending(tx, well, 'difference:' + rain_id, False)
+                    from . import corrections
+                    corrections.void_sheets_for_rain(tx, rain_id, 'rain_difference_resolved')
         else:
             evidence = tx.evidence('rain:' + rain_id, {**d, 'receipt': 'rain-evidence:' + rain_id,
                                                        'replaces': None, 'reading': item})
@@ -342,13 +346,17 @@ def reconcile(tx, d):
     tx.put('rain', key, {**rain, 'credited': diff['revised'], 'position': place})
     tx.put('rain_difference', key, {**diff, 'state': 'resolved', 'witness': d['witness']})
     pending(tx, diff['well'], 'difference:' + key, False)
+    from . import corrections
+    corrections.void_sheets_for_rain(tx, key, 'old_reconcile_resolved')
     refresh(tx, 'well:' + diff['well'])
 
 
 from . import haul
+from . import corrections
 
 ACTIONS = {f.__name__.replace('_', '-'): f for f in (configure, inspect, drain_fault, drain_test, collect, accrue,
            pump_plan, pump, pump_fault, pump_test, reconcile, haul.dispatch, haul.load, haul.depart, haul.sign,
-           haul.return_liquid, haul.treat, haul.qualify)}
+           haul.return_liquid, haul.treat, haul.qualify, corrections.correct_sign, corrections.correct_post)}
 ACTIONS['return'] = ACTIONS.pop('return-liquid')
-RECEIPTS = {'drain-test', 'collect', 'pump', 'pump-test', 'load', 'depart', 'sign', 'return', 'reconcile', 'treat'}
+RECEIPTS = {'drain-test', 'collect', 'pump', 'pump-test', 'load', 'depart', 'sign', 'return', 'reconcile', 'treat',
+            'correct-post'}

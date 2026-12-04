@@ -43,7 +43,8 @@ python3 -B -m unittest
 | `liquid inspect / drain-fault / drain-test / collect` | 复测给 `well`、`generation`、`balance_seq`、`mm`。排水故障给 `well`，修复见证另给 `generation`、`passed`。收集给 `origin`、`liters` |
 | `liquid accrue / reconcile` | 关账给 `face`、`shift`、`start`、`end`、`production_per_kg`、`rain`。各雨段有 `id`、`start`、`end`、`mm` 及更正时的 `replaces`。雨量复核给 `rain`、`position`、`source_evidence`、`witness` |
 | `liquid pump-plan / pump / pump-fault / pump-test` | 工次给 `id`、`pump`、`well`、`pool`、`liters`。实抽给 `plan`、`generation`、`liters`。报故障和试验给 `pump`、`generation`，试验另给 `passed` |
-| `liquid dispatch / load / depart` | 派车给 `id`、`pool`、`truck`、`facility`、`start`、`end`、`liters`。装车给 `trip`、`liters`。出场给 `trip` |
+| `liquid dispatch / load / depart` | 派车给 `id`、`pool`、`truck`、`facility`、`start`、`end`、`liters`。装车给 `trip`、`liters`。出场给 `trip`。派车与实装都计入已签更正单的来源保全（见下节） |
+| `liquid correct-sign / correct-post` | 雨段向下更正已成组泵入调蓄池时用。签认给 `id`（更正单）、`reviewer`、`lines`：每段 `rain`、`witness` 与 `caps`（各可冲减池→见证上限升数）；可选 `allocation_mode:"fixed"` 加 `allocations` 锁死扣量位置。过账给 `id` 与独立 `receipt`，一次从实际可扣来源记入 `correction:<类别>` |
 | `liquid sign / return / reconcile / treat / qualify` | 签收给 `trip`、`facility`、`driver_liters`、`facility_liters`、接收计量的 `facility_witness`。退回给 `trip`、`pool`、`liters`。行程复核给 `trip`、`signature`、`position`、`liters`、`witness`。处理给 `facility`、`liters`。资格见证给 `facility`、`qualified` |
 | `gas configure` | `flares` 含 `capacity`，`branches` 含 `flare`、`capacity`，`wells` 含 `layer`、`branch`、`sump`、可用的 `exception` 及阈值，见下表 |
 | `gas observe / group / extract` | 井况给 `well`、`layer`、`geometry`、`repair_generation`、`mouth_mm`、`depth_mm`、`screen_low`、`screen_high`、`vacuum_pa`、`methane`、`oxygen`、`other`、`liquid_mm`。井组给 `id`、`window`、`requests`。实抽给 `well`、`group`、`window`、`sl`、气体比例、`liquid_mm`、`condensate_liters` |
@@ -69,6 +70,29 @@ python3 -B -m unittest
 ```
 
 空库首次执行返回 `accepted: true`、`state: "accepted"`、`seq: 1`，`updated` 包含 `well:S`、`position:well:S` 及 `opening:survey-opening-S`。随后用 `liquid inspect` 提交 `{"request":"head-S","at":"2042-01-01T00:01:00Z","well":"S","generation":1,"balance_seq":1,"mm":30}`，可查看 `state: "verified"`。
+
+## 雨段向下更正：成组签认与独立回执过账
+
+夜班复核发现雨段报高、而折算渗滤液早已由井泵入调蓄池、车队也已领装车单时，旧的 `liquid reconcile` 仍从雨段记录位置（通常是井）扣减；水已泵走会被 `insufficient_liquid` 退回并保留 `rain_difference` 待核差额（该入口原样保留，回归见 `tests/test_baseline.py` 的 `test_late_rain_and_failed_correction_preserve_pumped_water`）。新流程只处理**仍在调蓄池里、且按雨段来源 lot（`rain:<雨段id>`）可辨认**的估算库存；现场已确认的装车、签收、处理量留在原账，不参与冲减。
+
+一张更正单（`correction_sheet` 实体）由 `liquid correct-sign` 整单签认或整单退回，载荷：
+
+```json
+{"request":"sign-CS-1","at":"2043-02-01T02:10:00Z","id":"CS-1","reviewer":"night-reviewer",
+ "lines":[
+   {"rain":"R","witness":"复核依据-R","caps":{"P":4,"Q":4}},
+   {"rain":"S","witness":"复核依据-S","caps":{"P":2}}]}
+```
+
+- 每段应减量取当前 `rain_difference` 的 `credited - revised`（必须为向下更正且仍 pending），签认快照当时的雨段证据叶；`caps` 是复核员认可的“该段在每个池最多冲减多少”的见证上限。
+- 签认用同一个精确 Fraction 最大流求解器做**全局**安排：每张仍在有效装车时段内、尚有未装量的旧车单，其未装升数是所在池的硬需求；每段差额只能走本雨段来源 lot，边容量同时受见证上限与该 lot 实际余额约束。逐段贪心（先让 R 从 P 扣 2 再去 Q 补 2，最后 S 无池可扣）会把可办理的整单错误退回，全局求解避免该陷阱。任一约束不可行即 `correction_arrangement_unfeasible`，整张退回且不写更正单、不留占量。
+- **默认模式 `flex`（弹性整单担保）**：签认只登记义务、上限和一份可行草案 `plan`（边标记 `state:"planned"`、`adjustable:true`），并在 `trip_plan`/返回值中给出旧车单的保全来源（如“P 原车留 `rain:R` 4L”）；签认本身不产生任何分录、不变库存。此后 `liquid dispatch` 与 `liquid load` 都用同一求解器按当时台账重算：新派车只有在加入后全部车单与已签更正仍可整体兑现时才签发（不能只看全场剩余总量）；实装按求解出的来源分片走真实池到车分录，绝不按原 FIFO 顺序吃掉已留给更正的雨段 lot，并据此减少原车单余额。
+- 需要在签认时锁死扣量位置的班组可传 `"allocation_mode":"fixed"` 与完整 `allocations`（每段分摊之和必须等于应减量、每条不得超出 `caps`）；锁定边以 `state:"fixed"` 存入 `locks`/`plan`，锁量从派车、装车和其他更正的可用供给中剔除，与弹性边在查询中可区分。
+- 过账由持单的**独立回执**调用 `liquid correct-post`（`receipt` 必填）一次完成：弹性单按过账当时余额与全部在途车单重新求最终分配，固定单复核锁边仍可扣；随后对每条实际边执行 `pool:<池> → correction:<类别>`、`origin=rain:<段>` 的 `move`，把对应 `rain` 的 `credited` 改为当前 `revised`、差额置 `resolved` 并清除井待核标记，更正单边标记 `state:"posted"`。同一请求或同一回执重送取回原裁定（Store 请求/回执去重 + 单据 `posted` 幂等），不会二次冲减。
+- 过账前若另一份已受理雨段证据替换签认依据，或覆盖证据重算改变某段应减量（`accrue` 的 `replaces`、`cell.cover/damage` 触发的 `flag_rain_changes`、旧 `reconcile` 办结），相关已签单被主动置为 `void`（`void_reason` 记录原因），旧占量释放，已装车水量与分录不动；持旧单过账返回 `correction_sheet_void`（或 `correction_basis_superseded`/`correction_amount_changed`）且无更正分录，可按当前差额用新单重新签认。
+- 查询用既有 `python3 -B -m landfill_ops --db <库> liquid show --id CS-1`（或 `audit.show`）查看单据的 `lines/plan/locks/trip_plan/posted_edges/state`；`audit --seq <序号>` 可核对签认、装车、过账各时点的 `liquid_liters`、`liquid_origins` 与 `haul_commitments`（原车单 `remaining/loaded`）。
+
+题目两池账（P：R4+S2；Q：R4；R 减 4 且 P/Q 见证上限各 4；S 减 2 仅 P；P 原有 4L 有效车单、Q 无车单 → 可签且 P 车保 R4；Q 上限 3 → 整单退回且 P 车照常装 4）以及“P 车未装 2L、签认后重开库给 Q 派 2L 新车”的弹性/固定两种结局、证据 4→3 失效重签、过账幂等等全部情形，均在 `tests/test_corrections.py` 中以临时 SQLite 台账经生产入口重放，`python3 -B -m unittest` 全量运行（含原 12 个基线用例共 20 个）。
 
 ## 状态与复核
 
