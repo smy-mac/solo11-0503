@@ -8,7 +8,7 @@ from .store import q, utc
 GROUPS = {
     'cell': 'unit face job batch layer compaction cover coverage survey_geometry cell_rules well evidence',
     'liquid': 'well pool pump pump_plan position opening head_sample pending_liquid shift rain rain_difference truck facility trip signature trip_difference face',
-    'gas': 'gas_well gas_observation existing_layer layer branch flare gas_group grant gas_share flare_window flare_receipt flare_difference repair well',
+    'gas': 'gas_well gas_observation existing_layer layer branch flare gas_group grant gas_share flare_window flare_receipt flare_difference repair well meter_group meter_reading',
 }
 
 
@@ -131,19 +131,118 @@ def audit(db, at=None, seq=None):
         if row['state'] != 'pending' and row['kind'] in ('burn', 'unburned'):
             totals = burned if row['kind'] == 'burn' else unburned
             totals[row['share']] += q(row['sl'])
+    # 总表读数组，以及结清时冻结到份额上的逐来源销账。
+    meter_groups = state.get('meter_group', {})
+    meter_readings = state.get('meter_reading', {})
+    frozen_by_share = defaultdict(Fraction)
+    meter_window = defaultdict(lambda: {'burned_meter': Fraction(0), 'frozen_meter': Fraction(0)})
+    for group in meter_groups.values():
+        wkey = group['flare'] + ':' + group['window']
+        meter_window[wkey]['burned_meter'] += q(group.get('total', 0))
+        settlement = group.get('settlement')
+        if settlement:
+            for lines in settlement['lines'].values():
+                for line in lines:
+                    frozen_by_share[line['share']] += q(line['sl'])
+                    meter_window[wkey]['frozen_meter'] += q(line['sl'])
+    share_window = {sid: share['flare'] + ':' + share['window']
+                    for sid, share in state.get('gas_share', {}).items()}
     for key, share in state.get('gas_share', {}).items():
-        row = {'extracted': q(share['sl']), 'burned': burned[key], 'unburned': unburned[key],
-               'pending': q(share['sl']) - burned[key] - unburned[key]}
+        frozen = frozen_by_share[key]
+        row = {'extracted': q(share['sl']),
+               'burned': burned[key] + frozen,
+               'unburned': unburned[key],
+               'pending': q(share['sl']) - burned[key] - unburned[key] - frozen}
         if row['pending'] != q(share['remaining']) or row['pending'] < 0:
             differences.append({'share': key, 'reason': 'gas_balance'})
         for field, value in row.items():
-            windows[share['flare'] + ':' + share['window']][field] += value
+            windows[share_window[key]][field] += value
             wells[share['well'] + ':' + share['window']][field] += value
+
+    # 窗口守恒：实际抽采 = 总表已燃 + 具名已燃 + 具名未燃 + 待核；
+    # 待核等于份额账面余额减去尚未冻结归属的总表量。
+    gas_meter_windows = {}
+    for wkey, mw in sorted(meter_window.items()):
+        ext = sum((q(s['sl']) for sid, s in state.get('gas_share', {}).items()
+                   if share_window.get(sid) == wkey), Fraction(0))
+        named_burn = sum((amt for sid, amt in burned.items()
+                          if share_window.get(sid) == wkey), Fraction(0))
+        named_unburn = sum((amt for sid, amt in unburned.items()
+                            if share_window.get(sid) == wkey), Fraction(0))
+        share_pending = sum((q(s['remaining']) for sid, s in state.get('gas_share', {}).items()
+                             if share_window.get(sid) == wkey), Fraction(0))
+        bm, fm = mw['burned_meter'], mw['frozen_meter']
+        unfrozen = bm - fm
+        outstanding = ext - named_burn - bm - named_unburn
+        if outstanding < 0 or outstanding != share_pending - unfrozen or fm > bm:
+            differences.append({'meter_window': wkey, 'reason': 'meter_window_balance',
+                                'extracted': str(ext), 'meter_burned': str(bm),
+                                'named_burned': str(named_burn), 'unburned': str(named_unburn),
+                                'outstanding': str(outstanding), 'share_pending': str(share_pending),
+                                'unfrozen_meter': str(unfrozen)})
+        gas_meter_windows[wkey] = {'extracted': ext, 'burned_named': named_burn,
+                                   'unburned_named': named_unburn, 'burned_meter': bm,
+                                   'frozen_meter': fm, 'unfrozen_meter': unfrozen,
+                                   'share_pending': share_pending, 'outstanding': outstanding}
+
+    # 未冻结归属的只读试算（不是逐井实测、不落账），与已冻结销账分列。
+    from .meter import max_flow_feasible
+    trial_by_window = {}
+    open_by_window = defaultdict(list)
+    for gid, group in meter_groups.items():
+        if group.get('state') != 'settled':
+            open_by_window[group['flare'] + ':' + group['window']].append(group)
+    for wkey, groups in open_by_window.items():
+        demands = []
+        for group in groups:
+            for rid in group['readings']:
+                reading = meter_readings.get(rid, {})
+                demands.append((rid, q(reading.get('sl', 0)), list(reading.get('candidates', []))))
+        caps = {sid: q(s['remaining']) for sid, s in state.get('gas_share', {}).items()
+                if share_window.get(sid) == wkey}
+        ok, assignment = max_flow_feasible(demands, caps)
+        trial_by_window[wkey] = (ok, assignment)
+        if not ok:
+            differences.append({'meter_window': wkey, 'reason': 'meter_attribution_infeasible'})
+
+    gas_meter_groups = []
+    for gid, group in sorted(meter_groups.items()):
+        wkey = group['flare'] + ':' + group['window']
+        settlement = group.get('settlement') or {}
+        frozen_lines = settlement.get('lines', {})
+        trial_ok, trial_assignment = trial_by_window.get(wkey, (None, {}))
+        readings_view = []
+        for rid in group['readings']:
+            reading = meter_readings.get(rid, {})
+            frozen_allocation = ([{'share': line['share'], 'sl': str(q(line['sl']))}
+                                   for line in frozen_lines.get(rid, [])]
+                                 if frozen_lines else None)
+            trial_allocation = None
+            if group.get('state') != 'settled' and trial_ok:
+                trial_allocation = [{'share': sid, 'sl': str(amount)}
+                                    for sid, amount in sorted(trial_assignment.get(rid, {}).items())
+                                    if amount > 0]
+            readings_view.append({
+                'receipt': rid, 'at': reading.get('at'), 'interval': reading.get('interval'),
+                'sl': str(q(reading.get('sl', 0))), 'candidates': reading.get('candidates', []),
+                'frozen_allocation': frozen_allocation,
+                'trial_allocation': trial_allocation,
+                'trial_feasible': trial_ok if group.get('state') != 'settled' else None,
+            })
+        gas_meter_groups.append({
+            'id': gid, 'flare': group['flare'], 'window': group['window'],
+            'state': group.get('state'), 'total': str(q(group.get('total', 0))),
+            'seq': group.get('seq'), 'settlement_seq': settlement.get('seq'),
+            'settlement_mode': settlement.get('mode'), 'readings': readings_view,
+        })
     return {'consistent': not differences, 'differences': differences, 'faces': faces,
             'liquid_liters': {key: str(liters[key]) for key in state.get('position', {})},
             'liquid_origins': {key: {k: str(v) for k,v in vals.items()} for key, vals in origins.items()},
             'gas_windows_sl': {key: {k: str(v) for k,v in row.items()} for key,row in windows.items()},
             'gas_wells_sl': {key: {k: str(v) for k,v in row.items()} for key,row in wells.items()},
+            'gas_meter_windows_sl': {key: {k: str(v) for k, v in row.items()}
+                                     for key, row in gas_meter_windows.items()},
+            'gas_meter_groups': gas_meter_groups,
             'gas_commitments': state.get('grant', {}), 'pump_commitments': state.get('pump_plan', {}),
             'haul_commitments': state.get('trip', {}), 'postings': postings,
             'pending': {k: state.get(k, {}) for k in ('pending_liquid', 'rain_difference', 'trip_difference', 'flare_difference')},

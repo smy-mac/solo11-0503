@@ -48,6 +48,8 @@ python3 -B -m unittest
 | `gas configure` | `flares` 含 `capacity`，`branches` 含 `flare`、`capacity`，`wells` 含 `layer`、`branch`、`sump`、可用的 `exception` 及阈值，见下表 |
 | `gas observe / group / extract` | 井况给 `well`、`layer`、`geometry`、`repair_generation`、`mouth_mm`、`depth_mm`、`screen_low`、`screen_high`、`vacuum_pa`、`methane`、`oxygen`、`other`、`liquid_mm`。井组给 `id`、`window`、`requests`。实抽给 `well`、`group`、`window`、`sl`、气体比例、`liquid_mm`、`condensate_liters` |
 | `gas flare-receipt / repair / restore` | 火炬给 `flare`、`window`、`kind`。处置给 `share`、`sl`，燃烧另给 `interval`。修井给 `well`、`screen_low`、`screen_high`、`condensate_liters`。复役给 `well`、`repair` |
+| `gas meter-group` | 成组总表读数。组级给 `id`（组号）、`flare`、`window`、`readings[]`；每条读数给 `receipt`（独立计量身份）、`at`（实测时刻，须落在 `interval` 稳定段内，熄火时刻本身不算）、`interval`（稳定段回执身份，即 `stable` 的 `receipt`）、`sl`（标准升）、`candidates`（现场可能来源的抽采份额回执列表）。候选份额必须已入账、与组同火炬同窗口、其抽采时刻不晚于该读数。整组做联合可行性与额度查验，整组入账或整组拒绝；入账即占住窗口燃烧上限（与原有具名燃烧合计），但来源归属只是可调整试算，不扣各份额余额 |
+| `gas meter-settle` | 值班员结清来源。给 `group`（读数组号），可选 `allocations`：`{读数回执: [{"share": 抽采份额回执, "sl": 升数}, ...]}`，须覆盖组内每条读数、每行份额在该读数候选内且每行合计等于读数 `sl`。省略 `allocations` 时系统按精确分流流求一个可行冻结方案。结清把分摊冻结到每条读数及其份额，按冻结量增加份额 `burned` 并扣减 `remaining`；重复办理（同请求重放或同组再办）返回同一冻结结果，不重复扣气；已冻结分摊不能被新请求挪动或重分 |
 
 | 阈值字段 | 单位与判定方向 |
 |---|---|
@@ -77,3 +79,25 @@ python3 -B -m unittest
 - 行程 `loading/departed/pending/closed` 对应待装、途中、争议待核及结清。接收位置的余额是已签收未处理量。差量复核记录原签收和见证。`return_not_proven` 表示申请退回量超出已无争议的受控余额。
 - 井组 `stopped/limited/available` 对应停、限、可抽。`screen_outside_layer`、`air_intrusion`、`well_liquid_high` 和 `gas_throughput` 指向井况或支路问题。火炬阶段 `waiting/ignited/stable/extinguished` 由 `ignite/stable/extinguish` 推进，`burn/unburned` 记入两种终端实量。
 - `identity_conflict` 表示身份载荷不一致，`stale_version` 表示对象已变化，`evidence_not_current` 表示更正无法接续证据叶，`physical_time_regression` 表示实物时点回拨，`invalid_payload` 表示字段无效。`accepted: true` 也可返回 `state: "pending"`，例如错过稳定时段的燃烧声明作为差异留账。业务拒绝由 JSON 的 `accepted` 表达，非法输入和存储错误退出码为 2。
+
+## 成组总表与逐来源核销
+
+同一火炬、同一窗口的多口井气进同一座总表时，`gas meter-group` 受理一组总表读数。**本仓库只实现“归属延后到结清冻结”这一种默认做法**：组入账确认的是每条读数在稳定段内实测到的燃烧事实（合计立即计入窗口 `flare_window.burned` 与火炬容量），并要求整组读数在候选来源限制下存在一个精确的分流落账方案（二分图最大流，全部分数运算）；但入账时不把试算分摊写成逐井核销，`gas_share.remaining` 仍只扣原有具名燃烧/未燃回执。试算归属在 `audit` 的 `gas_meter_groups[].readings[].trial_allocation` 中以 `trial_feasible: true` 标出，不是逐井实测。
+
+只要窗口里还有未结清（`state: "open"`）的读数组，原有 `gas flare-receipt` 的具名 `burn`/`unburned` 就改用全局可行性裁决：新回执是一份固定的逐来源核销，必须在所有已确认读数（含既往未冻结组）仍能足量落到候选份额的前提下才受理；因此不会拿某次试算的剩余量直接拒绝，也不会为放行新回执重排已冻结分摊。窗口没有任何 `meter_group` 时（包括旧库），完全走原来的单份额余额校验。
+
+`gas meter-settle` 把归属冻结到每条读数及其份额（可由值班员在 `allocations` 中指定，或由系统求可行方案），冻结量才成为已成立的逐来源销账：份额 `burned` 增加、`remaining` 扣减，并出现在审计的 `frozen_meter`/`frozen_allocation` 中。结清不新增已燃量、不产生火炬回执；重复办理返回同一冻结结果。
+
+审计 `audit` 新增 `gas_meter_windows_sl`（按 `flare:window` 给出 `extracted`、`burned_named`、`unburned_named`、`burned_meter`（总表已燃）、`frozen_meter`（已冻结销账）、`unfrozen_meter`（待归属）、`share_pending`（份额账面余额合计）、`outstanding`（待核 = 抽采 − 具名已燃 − 总表已燃 − 具名未燃））与 `gas_meter_groups`（每组每条读数的候选、`frozen_allocation` 与只读 `trial_allocation`）。守恒式 `outstanding = share_pending - unfrozen_meter` 不成立时记入 `differences`（`meter_window_balance` / `meter_attribution_infeasible`）。`gas show --id <组号>` 也可查 `meter_group` 与 `meter_reading` 对象。
+
+典型验收（两口井各抽采 10 标准升，份额 `SHARE-A`/`SHARE-B`，火炬额度充足，稳定段 `STAB-W`）：
+
+```json
+{"request":"mg-1","at":"2044-01-01T00:20:00Z","id":"G1","flare":"F","window":"W","readings":[
+  {"receipt":"MR1","at":"2044-01-01T00:12:00Z","interval":"STAB-W","sl":10,"candidates":["SHARE-A","SHARE-B"]},
+  {"receipt":"MR2","at":"2044-01-01T00:13:00Z","interval":"STAB-W","sl":5,"candidates":["SHARE-A"]}]}
+```
+
+整组入账后 `F:W` 为总表已燃 15、待核 5（`outstanding: "5"`）。关账重开后经原入口提交 `{"kind":"unburned","share":"SHARE-A","sl":5,...}`：系统保留 `MR2` 在 A 的 5、把 `MR1` 全归 B，受理该未燃回执，窗口变为已燃 15、未燃 5、待核 0；随后 `gas meter-settle --file settle.json` 冻结为 `MR1→SHARE-B 10`、`MR2→SHARE-A 5`。若同组再加一条只能来自 A 的 6 升读数，或把任一读数时刻改到稳定段结束（熄火时刻），整组拒绝且不占用任何份额或燃烧额度，20 升抽采仍全数待核。回归见 `tests/test_meter_group.py`（含重开 SQLite、换组号复用计量身份、三个 `audit --seq` 截止点与 CLI 子进程用例）。
+
+新业务拒绝码：`meter_identity_used`（计量身份已入账）、`meter_group_exists`、`meter_settled`（已冻结组不得改分摊）、`meter_attribution_infeasible`（无可行来源落账）、`outside_stable_interval`（实测不在稳定段内或落在熄火时刻）、`stable_interval_missing`、`flare_window_missing`、`extraction_after_reading`（候选抽采晚于读数）、`wrong_gas_source`（候选份额火炬/窗口不符）、`candidate_mismatch`、`allocation_amount_mismatch`、`allocation_readings_incomplete`、`duplicate_meter_reading`、`duplicate_candidate`、`duplicate_allocation_line`。

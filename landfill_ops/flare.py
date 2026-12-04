@@ -1,5 +1,6 @@
 """火炬时段和有来源的终端计量。"""
 from .store import identity, q, qty, require
+from .meter import check_named_receipt
 
 
 def flare_receipt(tx, d):
@@ -34,7 +35,9 @@ def flare_receipt(tx, d):
                 return {'state': 'pending', 'reasons': ['outside_stable_interval']}
         tx.physical(('gas_share', d['share']))
         share = tx.get('gas_share', d['share'])
-        require(amount <= q(share['remaining']), 'gas_source_exhausted')
+        # 窗口尚有未冻结总表读数时，按“所有已确认读数仍可兑现”全局裁决；
+        # 没有总表账的旧窗口走原来的单份额余额校验。
+        check_named_receipt(tx, flare, window, d['share'], amount)
         field = 'burned' if stage == 'burn' else 'unburned'
         require(field != 'burned' or q(session['burned']) + amount <= q(asset['capacity']), 'flare_capacity')
         session[field] = q(session[field]) + amount

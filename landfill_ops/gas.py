@@ -2,6 +2,7 @@
 from .store import identity, number, q, qty, require
 from . import liquid
 from .coupling import liquid_blocks
+from .meter import meter_group, meter_settle
 
 
 def configure(tx, d):
@@ -224,5 +225,7 @@ def restore(tx, d):
 
 from .flare import flare_receipt
 
-ACTIONS = {f.__name__.replace('_', '-'): f for f in (configure, observe, group, extract, repair, restore, flare_receipt)}
+ACTIONS = {f.__name__.replace('_', '-'): f for f in
+           (configure, observe, group, extract, repair, restore, flare_receipt,
+            meter_group, meter_settle)}
 RECEIPTS = {'extract', 'repair', 'flare-receipt'}
