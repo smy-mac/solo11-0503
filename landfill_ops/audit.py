@@ -6,7 +6,7 @@ import json
 from .store import q, utc
 
 GROUPS = {
-    'cell': 'unit face job batch layer compaction cover coverage survey_geometry cell_rules well evidence',
+    'cell': 'unit face job batch layer compaction cover coverage survey_geometry cell_rules well evidence package',
     'liquid': 'well pool pump pump_plan position opening head_sample pending_liquid shift rain rain_difference truck facility trip signature trip_difference face',
     'gas': 'gas_well gas_observation existing_layer layer branch flare gas_group grant gas_share flare_window flare_receipt flare_difference repair well',
 }

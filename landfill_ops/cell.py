@@ -90,8 +90,14 @@ def activate(tx, d):
 def admission(tx, key, face, category, volume, exclude=None):
     status, reasons, basis = decision(tx, key, face, exclude)
     require(status == 'open', 'face_unavailable', blockers=reasons, basis=basis)
-    require(category in tx.get('unit', face['unit'])['categories'], 'wrong_category')
-    require(volume <= remaining(tx, key, exclude), 'capacity_exceeded')
+    unit = tx.get('unit', face['unit'])
+    require(category in unit['categories'], 'wrong_category')
+    from . import pack
+    faces_res, unit_res = pack.reservation(tx, face['unit'])
+    usages = {k: usage(tx, k, exclude=exclude) for k, row in tx.all('face').items() if row['unit'] == face['unit']}
+    available = min(q(face['capacity']) - usages[key] - faces_res.get(key, 0),
+                    q(unit['capacity']) - sum(usages.values()) - unit_res)
+    require(volume <= available, 'capacity_exceeded')
 
 
 def claim(tx, d):
@@ -128,6 +134,8 @@ def finish(tx, d):
     require(state in ('finished', 'cancelled', 'paused'), 'invalid_job_state')
     tx.put('job', d['id'], {**job, 'remaining': 0, 'state': state})
     refresh_faces(tx, unit=tx.get('face', job['face'])['unit'])
+    from . import pack
+    pack.recheck(tx, job['face'])
     return {'state': state}
 
 
@@ -151,25 +159,45 @@ def unload(tx, d):
     refresh_faces(tx, unit=face['unit'])
 
 
+def plan(tx, d):
+    from . import pack
+    return pack.plan(tx, d)
+
+
 def compact(tx, d):
+    from . import pack
+    if d.get('package') is not None or d.get('step') is not None:
+        return pack.execute(tx, d)
+    pack.require_no_active(tx, d['face'])
     from .geometry import compact
     return compact(tx, d)
 
 
 def cover(tx, d):
+    from . import pack
+    if not d.get('replaces'):
+        pack.require_no_active(tx, d['face'])
     from .geometry import cover
-    return cover(tx, d)
+    result = cover(tx, d)
+    pack.recheck(tx, d['face'])
+    return result
 
 
 def damage(tx, d):
     from .geometry import damage
-    return damage(tx, d)
+    from . import pack
+    result = damage(tx, d)
+    pack.recheck(tx, d['face'])
+    return result
 
 
 def survey(tx, d):
     from .geometry import survey
-    return survey(tx, d)
+    from . import pack
+    result = survey(tx, d)
+    pack.recheck(tx, d['face'])
+    return result
 
 
-ACTIONS = {f.__name__: f for f in (configure, inspect, activate, claim, finish, unload, compact, cover, damage, survey)}
+ACTIONS = {f.__name__: f for f in (configure, inspect, activate, claim, finish, unload, compact, cover, damage, survey, plan)}
 RECEIPTS = {'unload', 'compact', 'cover', 'damage', 'survey'}

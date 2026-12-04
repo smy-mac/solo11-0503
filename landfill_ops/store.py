@@ -57,7 +57,7 @@ QUANTITIES = set('capacity area base_mm bare covered damaged mass volume loose b
                  'limit_mm recover_mm tolerance_mm zero_mm mm_per_l production_per_kg driver_liters '
                  'facility_liters margin_mm oxygen_limit oxygen_stop liquid_stop vacuum_min vacuum_max '
                  'max_sl limited_sl methane oxygen other mouth_mm depth_mm screen_low screen_high '
-                 'vacuum_pa liquid_mm sl condensate_liters'.split())
+                 'vacuum_pa liquid_mm sl condensate_liters min_volume max_volume'.split())
 
 
 def equivalent(left, right, field=None):

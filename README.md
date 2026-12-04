@@ -37,7 +37,8 @@ python3 -B -m unittest
 | `cell configure` | `units` 含容量 `capacity` 和 `categories`。`faces` 含 `unit`、`well`、`area`、`capacity`、`base_mm`、`channels`、`exclusive`、`coefficients`，可指定待转 `exception`。`conflicts` 为通道对列表 |
 | `cell inspect / activate` | `face`，验收另给 `scope` 为 `liner` 或 `drain`、布尔 `ok`，排水范围给 `well`。启用可指定 `unit`，用 `closed` 登记封闭 |
 | `cell claim / finish` | `id` 为工次。领用给 `face`、`kind`、`equipment`、`crew`、`channels`，卸料另给 `category` 和承诺 `volume`。结束可给 `state` 为 `finished`、`paused` 或 `cancelled` |
-| `cell unload / compact` | 回执、`job`、`face`、`mass`、`volume`。卸料用 `id`、`category`，压实用 `batch`、`loose`、`layer` |
+| `cell plan` | 签发压实施工包。`id` 为包号，`steps` 一至八道，各给 `id`、前置 `after`、`face`、`job`、`batch`、`layer`、消费的 `loose`、`mass`、预计 `volume` 及允许上报区间 `min_volume`、`max_volume`。用预计值找一条能做完的顺序签发，响应给出选中 `order` 和各面、单元的周转留量 `reserve`。同单元同时只办一张有效包，签发不扣批次、不生成实做回执 |
+| `cell unload / compact` | 回执、`job`、`face`、`mass`、`volume`。卸料用 `id`、`category`，压实用 `batch`、`loose`、`layer`。压实另可带 `package`、`step`，按已签顺序逐道确认实做，实测 `volume` 须落在申报区间内 |
 | `cell cover / damage / survey` | 覆盖用 `job`、`face`、`layer`、`mass`、`volume`。破损给 `face`。测量给 `face` 和有序 `bounds`，逐层给 `layer`、`bottom`、`top` |
 | `liquid configure` | `wells`、`pools`、`trucks`、`facilities` 按身份映射，给出 `category` 与适用 `capacity`。井另给 `zero_mm`、`mm_per_l`、`tolerance_mm`、`limit_mm`、`recover_mm`、`drain_ok`。井池可有 `opening`，包含全场唯一 `origin` 和 `liters`。`pumps` 为身份列表。`exceptions` 把具名待转位置映射到液体类别 |
 | `liquid inspect / drain-fault / drain-test / collect` | 复测给 `well`、`generation`、`balance_seq`、`mm`。排水故障给 `well`，修复见证另给 `generation`、`passed`。收集给 `origin`、`liters` |
@@ -73,6 +74,7 @@ python3 -B -m unittest
 ## 状态与复核
 
 - 分面 `pending/open/restricted/closed` 对应待验、可接纳、受限、封闭。`liner_unverified`、`face_drain_unverified`、`head_evidence_stale`、`head_high`、`no_capacity` 和 `geometry_pending` 可并存。`resource_conflict` 指向冲突工次。
+- 施工包 `active/completed/aborted` 对应在办、完工、中止。有效包期间同单元未经安排的普通压实和新增实体覆盖暂缓（`package_active`），普通卸料按已有资格及包的周转留量办理；留量取剩余各步相对当前状态的最大净增量，随实做逐道释放。实做与签发内容不符为 `step_mismatch`，顺序不符为 `step_out_of_order`，实测超出申报区间为 `volume_out_of_range`，入账后剩余工序无法执行为 `package_step_stranded` 并指出受影响工序。工次结束或暂停、复测或覆盖证据使剩余步骤无法执行时包中止，释放余下留量，已确认的实做与证据保留。
 - 泵工次按 `active/finished/fault_closed` 区分可执行、完毕、故障关闭。`pump_plan_obsolete` 指已关闭或代次错误。`destination_full` 表示目标余量不足。
 - 行程 `loading/departed/pending/closed` 对应待装、途中、争议待核及结清。接收位置的余额是已签收未处理量。差量复核记录原签收和见证。`return_not_proven` 表示申请退回量超出已无争议的受控余额。
 - 井组 `stopped/limited/available` 对应停、限、可抽。`screen_outside_layer`、`air_intrusion`、`well_liquid_high` 和 `gas_throughput` 指向井况或支路问题。火炬阶段 `waiting/ignited/stable/extinguished` 由 `ignite/stable/extinguish` 推进，`burn/unburned` 记入两种终端实量。
