@@ -88,7 +88,10 @@ CREATE TABLE IF NOT EXISTS changes(seq INTEGER REFERENCES commands(seq), kind TE
 CREATE TABLE IF NOT EXISTS postings(seq INTEGER REFERENCES commands(seq), line INTEGER,
  origin TEXT NOT NULL, source TEXT, target TEXT NOT NULL, liters TEXT NOT NULL, PRIMARY KEY(seq,line));
 CREATE TABLE IF NOT EXISTS request_aliases(request TEXT PRIMARY KEY, seq INTEGER NOT NULL REFERENCES commands(seq));
-PRAGMA user_version=2;
+CREATE TABLE IF NOT EXISTS mass_ledger(receipt TEXT PRIMARY KEY, face TEXT NOT NULL,
+ at TEXT NOT NULL, seq INTEGER NOT NULL, mass TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS mass_frontier(face TEXT PRIMARY KEY, seq INTEGER NOT NULL);
+PRAGMA user_version=3;
 '''
 
 
@@ -107,9 +110,9 @@ class Store:
 
     def init(self):
         version = self.db.execute('PRAGMA user_version').fetchone()[0]
-        if version > 2:
+        if version > 3:
             raise ValueError('数据库版本较新')
-        if version < 2:
+        if version < 3:
             self.db.executescript('BEGIN IMMEDIATE; ' + SCHEMA + ' COMMIT;')
 
     def execute(self, op, data):

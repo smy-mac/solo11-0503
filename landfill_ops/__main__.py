@@ -41,7 +41,7 @@ def main(argv=None):
         with Store(args.db) as store:
             store.init()
             if args.group == 'init':
-                result = {'schema': 2, 'state': 'ready'}
+                result = {'schema': 3, 'state': 'ready'}
             elif args.group == 'demo':
                 from .demo import run
                 result = run(store)

@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 import unittest
 
-from landfill_ops import audit, cell, coupling, flare, gas, geometry, haul, liquid, store
+from landfill_ops import audit, cell, coupling, flare, gas, geometry, haul, ledger, liquid, store
 from landfill_ops.demo import play, run
 from landfill_ops.store import Store
 
@@ -17,7 +17,7 @@ class Baseline(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1] / 'landfill_ops'
-        for module in (audit, cell, coupling, flare, gas, geometry, haul, liquid, store):
+        for module in (audit, cell, coupling, flare, gas, geometry, haul, ledger, liquid, store):
             print(module.__file__, flush=True)
             if Path(module.__file__).resolve().parent != root:
                 raise AssertionError(module.__file__)

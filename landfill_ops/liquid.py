@@ -208,8 +208,17 @@ def discrepancy(tx, key, well, place, current, revised):
     pending(tx, well, 'difference:' + key, True)
 
 
+def legacy_quota(d):
+    if 'legacy_limit' not in d:
+        return None
+    value = qty(d['legacy_limit'])
+    if value.denominator != 1:
+        raise ValueError('旧凭证处理上限须为非负整数')
+    return value.numerator
+
+
 def accrue(tx, d):
-    from .audit import snapshot
+    from .ledger import catchup, mass_at
     face_id, shift = d['face'], identity(d['shift'])
     face = tx.get('face', face_id)
     well = face['well']
@@ -219,16 +228,21 @@ def accrue(tx, d):
     key = f'{face_id}:{shift}'
     old = tx.get('shift', key, optional=True)
     coefficient = qty(d['production_per_kg'])
+    details = {}
     if old:
         require((start, end, coefficient) == (old['start'], old['end'], q(old['production_per_kg'])), 'shift_already_closed')
     else:
-        state = snapshot(tx.db, start, tx.seq - 1)
-        mass = sum(q(row['mass']) for row in state.get('layer', {}).values() if row['face'] == face_id)
+        report = catchup(tx, face_id, tx.seq - 1, legacy_quota(d))
+        if not report['complete']:
+            return {'state': 'pending', 'reasons': ['legacy_compaction_backlog'], 'catchup': report}
+        mass = mass_at(tx, face_id, start)
         volume = mass * coefficient
         tx.put('shift', key, {'face': face_id, 'start': start, 'end': end, 'mass': mass,
-                              'production_per_kg': coefficient, 'liters': volume}, new=True)
+                              'production_per_kg': coefficient, 'liters': volume,
+                              'basis_seq': tx.seq - 1}, new=True)
         if volume:
             inflow(tx, well, volume, 'shift:' + key, face.get('exception'))
+        details = {'shift': key, 'mass': str(mass), 'liters': str(volume), 'catchup': report}
     outcomes = {}
     for raw in d.get('rain', []):
         item = {**raw, 'face': face_id}
@@ -265,7 +279,7 @@ def accrue(tx, d):
                 discrepancy(tx, rain_id, well, place, None, amount)
         outcomes[rain_id] = None if amount is None else str(amount)
     refresh(tx, 'well:' + well)
-    return {'rain_liters': outcomes}
+    return {'rain_liters': outcomes, **details}
 
 
 def pump_plan(tx, d):

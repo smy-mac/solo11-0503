@@ -1,7 +1,7 @@
 """可追溯的堆层、覆盖历史与测量证据。"""
 from .store import number, q, qty, require
 from .coupling import refresh_faces
-from . import cell
+from . import cell, ledger
 
 
 def layers(tx, face):
@@ -47,6 +47,7 @@ def compact(tx, d):
     tx.put('layer', d['layer'], {**layer, 'top': before + volume * 1000 / q(face['area']),
                                'mass': q(layer['mass']) + mass, 'geometry': layer['geometry'] + 1})
     tx.put('compaction', d['receipt'], {**d, 'mass': mass, 'volume': volume, 'loose': loose, 'seq': tx.seq}, new=True)
+    ledger.record(tx, d['receipt'], d['face'], d['at'], tx.seq, mass)
     if layer['geometry'] == 0:
         coverage(tx, d['face'], 'bare', d['receipt'])
     from .gas import geometry_changed

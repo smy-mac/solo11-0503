@@ -11,7 +11,7 @@ python3 -B -m landfill_ops --db /tmp/landfill-demo.sqlite audit --seq 85
 python3 -B -m unittest
 ```
 
-`init` 可重复执行，并为已有第一版数据库补建请求别名索引表。演示用正式业务服务，按固定业务时钟执行合成夹具。同库重跑返回已有业务裁定。`show` 和 `audit` 都接受 `--at` 和 `--seq`，两个截止均含边界。提交序号可用于复看某次交班时已知的证据。查询结果保留缺证、待核及拒绝记录。
+`init` 可重复执行，并为已有第一版数据库补建请求别名索引表、为第二版数据库补建压实质量快账表。演示用正式业务服务，按固定业务时钟执行合成夹具。同库重跑返回已有业务裁定。`show` 和 `audit` 都接受 `--at` 和 `--seq`，两个截止均含边界。提交序号可用于复看某次交班时已知的证据。查询结果保留缺证、待核及拒绝记录。
 
 ## 写入约定
 
@@ -41,7 +41,7 @@ python3 -B -m unittest
 | `cell cover / damage / survey` | 覆盖用 `job`、`face`、`layer`、`mass`、`volume`。破损给 `face`。测量给 `face` 和有序 `bounds`，逐层给 `layer`、`bottom`、`top` |
 | `liquid configure` | `wells`、`pools`、`trucks`、`facilities` 按身份映射，给出 `category` 与适用 `capacity`。井另给 `zero_mm`、`mm_per_l`、`tolerance_mm`、`limit_mm`、`recover_mm`、`drain_ok`。井池可有 `opening`，包含全场唯一 `origin` 和 `liters`。`pumps` 为身份列表。`exceptions` 把具名待转位置映射到液体类别 |
 | `liquid inspect / drain-fault / drain-test / collect` | 复测给 `well`、`generation`、`balance_seq`、`mm`。排水故障给 `well`，修复见证另给 `generation`、`passed`。收集给 `origin`、`liters` |
-| `liquid accrue / reconcile` | 关账给 `face`、`shift`、`start`、`end`、`production_per_kg`、`rain`。各雨段有 `id`、`start`、`end`、`mm` 及更正时的 `replaces`。雨量复核给 `rain`、`position`、`source_evidence`、`witness` |
+| `liquid accrue / reconcile` | 关账给 `face`、`shift`、`start`、`end`、`production_per_kg`、`rain`，可选 `legacy_limit` 限制本次补录的旧压实凭证条数。各雨段有 `id`、`start`、`end`、`mm` 及更正时的 `replaces`。雨量复核给 `rain`、`position`、`source_evidence`、`witness` |
 | `liquid pump-plan / pump / pump-fault / pump-test` | 工次给 `id`、`pump`、`well`、`pool`、`liters`。实抽给 `plan`、`generation`、`liters`。报故障和试验给 `pump`、`generation`，试验另给 `passed` |
 | `liquid dispatch / load / depart` | 派车给 `id`、`pool`、`truck`、`facility`、`start`、`end`、`liters`。装车给 `trip`、`liters`。出场给 `trip` |
 | `liquid sign / return / reconcile / treat / qualify` | 签收给 `trip`、`facility`、`driver_liters`、`facility_liters`、接收计量的 `facility_witness`。退回给 `trip`、`pool`、`liters`。行程复核给 `trip`、`signature`、`position`、`liters`、`witness`。处理给 `facility`、`liters`。资格见证给 `facility`、`qualified` |
@@ -77,3 +77,9 @@ python3 -B -m unittest
 - 行程 `loading/departed/pending/closed` 对应待装、途中、争议待核及结清。接收位置的余额是已签收未处理量。差量复核记录原签收和见证。`return_not_proven` 表示申请退回量超出已无争议的受控余额。
 - 井组 `stopped/limited/available` 对应停、限、可抽。`screen_outside_layer`、`air_intrusion`、`well_liquid_high` 和 `gas_throughput` 指向井况或支路问题。火炬阶段 `waiting/ignited/stable/extinguished` 由 `ignite/stable/extinguish` 推进，`burn/unburned` 记入两种终端实量。
 - `identity_conflict` 表示身份载荷不一致，`stale_version` 表示对象已变化，`evidence_not_current` 表示更正无法接续证据叶，`physical_time_regression` 表示实物时点回拨，`invalid_payload` 表示字段无效。`accepted: true` 也可返回 `state: "pending"`，例如错过稳定时段的燃烧声明作为差异留账。业务拒绝由 JSON 的 `accepted` 表达，非法输入和存储错误退出码为 2。
+
+## 压实质量快账
+
+`cell compact` 的实做压实随实物回执在同一事务写入本作业面的质量快账，复测只改层界、不增垃圾质量。`liquid accrue` 关账按班初业务时刻从快账合计本面已压实质量，再乘 `production_per_kg` 入账，不再重放全场 `changes`。从未建快账的旧库经 `init` 迁移后照常接收压实回执；库内既有压实凭证作为旧账，按作业面以提交序号前沿逐步补录，各面可独立证明旧账完整。
+
+关账请求可带 `legacy_limit`（非负整数）限制本次最多补录的旧凭证条数，不带则一次补完。额度内补不完时，本次请求只留存已完成的补录进度，返回 `state: "pending"` 与 `legacy_compaction_backlog`，不生成班次、不记来水，也不先收同单雨段；关库重开后用新的请求身份继续补。补账期间实做的新压实随回执直接入账、不占旧账额度，补录扫描不会对其重复入账。快账补齐后按原流程关账，班次实体另存 `basis_seq` 记录所用提交序号截面，可结合来水来源 `shift:作业面:班次` 核对实际用的是哪一个截面。
