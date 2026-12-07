@@ -1,6 +1,9 @@
 """衬层验收、接纳、施工资源及实际物料。"""
+from fractions import Fraction
+
 from .store import identity, number, q, qty, require
 from .coupling import head, liquid_blocks, refresh_faces
+from . import survey_group
 
 
 def configure(tx, d):
@@ -39,6 +42,8 @@ def usage(tx, face_id, reserve=True, exclude=None):
 def remaining(tx, face_id, exclude=None):
     face = tx.get('face', face_id)
     unit = tx.get('unit', face['unit'])
+    if survey_group.unit_has_open_group(tx, face['unit']):
+        return survey_group.guaranteed_remaining(tx, face_id, exclude)
     usages = {key: usage(tx, key, exclude=exclude) for key, row in tx.all('face').items() if row['unit'] == face['unit']}
     return min(q(face['capacity']) - usages[face_id], q(unit['capacity']) - sum(usages.values()))
 
@@ -53,13 +58,21 @@ def decision(tx, key, face, exclude=None):
     reasons.extend(liquid_blocks(well))
     if face.get('survey_issue'):
         reasons.append('geometry_pending')
-    if remaining(tx, key, exclude) <= 0:
+    rem = remaining(tx, key, exclude)
+    if rem <= 0:
         reasons.append('no_capacity')
     if face['closed']:
         reasons.append('face_closed')
+    basis = {'liner': face.get('liner'), 'drain': face.get('drain'), 'well': face['well'],
+             'sample': well.get('sample'), 'head_mm': str(head(well)), 'survey_issue': face.get('survey_issue')}
+    if face.get('survey_group'):
+        basis['survey_group'] = face['survey_group']
+    if survey_group.unit_has_open_group(tx, face['unit']):
+        basis['geometry_guarantee'] = {
+            key: (str(value) if isinstance(value, Fraction) else value)
+            for key, value in survey_group.guarantee_details(tx, key, exclude).items()}
     state = 'closed' if face['closed'] else 'pending' if not face['active'] else 'restricted' if reasons else 'open'
-    return state, reasons, {'liner': face.get('liner'), 'drain': face.get('drain'), 'well': face['well'],
-                            'sample': well.get('sample'), 'head_mm': str(head(well)), 'survey_issue': face.get('survey_issue')}
+    return state, reasons, basis
 
 
 def inspect(tx, d):
@@ -91,7 +104,15 @@ def admission(tx, key, face, category, volume, exclude=None):
     status, reasons, basis = decision(tx, key, face, exclude)
     require(status == 'open', 'face_unavailable', blockers=reasons, basis=basis)
     require(category in tx.get('unit', face['unit'])['categories'], 'wrong_category')
-    require(volume <= remaining(tx, key, exclude), 'capacity_exceeded')
+    remaining_volume = remaining(tx, key, exclude)
+    if volume > remaining_volume:
+        details = {'requested': str(volume), 'remaining': str(remaining_volume)}
+        if survey_group.unit_has_open_group(tx, face['unit']):
+            guarantee = survey_group.guarantee_details(tx, key, exclude)
+            details['guarantee'] = {
+                key: (str(value) if isinstance(value, Fraction) else value)
+                for key, value in guarantee.items()}
+        require(False, 'capacity_exceeded', **details)
 
 
 def claim(tx, d):
@@ -172,4 +193,9 @@ def survey(tx, d):
 
 
 ACTIONS = {f.__name__: f for f in (configure, inspect, activate, claim, finish, unload, compact, cover, damage, survey)}
+ACTIONS['group-survey'] = survey_group.submit
+ACTIONS['group-supplement'] = survey_group.supplement
+# 同义命令名，方便按「复测组」语义调用同一套办理逻辑
+ACTIONS['survey-group'] = survey_group.submit
+ACTIONS['survey-supplement'] = survey_group.supplement
 RECEIPTS = {'unload', 'compact', 'cover', 'damage', 'survey'}

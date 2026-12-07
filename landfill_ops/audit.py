@@ -6,7 +6,7 @@ import json
 from .store import q, utc
 
 GROUPS = {
-    'cell': 'unit face job batch layer compaction cover coverage survey_geometry cell_rules well evidence',
+    'cell': 'unit face job batch layer compaction cover coverage survey_geometry survey_group cell_rules well evidence',
     'liquid': 'well pool pump pump_plan position opening head_sample pending_liquid shift rain rain_difference truck facility trip signature trip_difference face',
     'gas': 'gas_well gas_observation existing_layer layer branch flare gas_group grant gas_share flare_window flare_receipt flare_difference repair well',
 }
@@ -139,12 +139,36 @@ def audit(db, at=None, seq=None):
         for field, value in row.items():
             windows[share['flare'] + ':' + share['window']][field] += value
             wells[share['well'] + ':' + share['window']][field] += value
+    branch_occupancy = {}
+    for key, grant in state.get('grant', {}).items():
+        bk = grant['branch'] + ':' + grant['window']
+        slot = branch_occupancy.setdefault(bk, {
+            'branch': grant['branch'], 'window': grant['window'],
+            'capacity_sl': state.get('branch', {}).get(grant['branch'], {}).get('capacity'),
+            'occupied_sl': '0', 'extracted_sl': '0', 'unused_reserved_sl': '0',
+            'closed_unused_sl': '0', 'grants': []})
+        remaining, extracted = q(grant['remaining']), q(grant['extracted'])
+        slot['occupied_sl'] = str(q(slot['occupied_sl']) + remaining + extracted)
+        slot['extracted_sl'] = str(q(slot['extracted_sl']) + extracted)
+        well_row = state.get('gas_well', {}).get(grant['well'], {})
+        grant_view = {'grant': key, 'well': grant['well'], 'remaining_sl': str(remaining),
+                      'extracted_sl': str(extracted), 'state': grant.get('state'),
+                      'well_mode': well_row.get('mode'), 'well_reasons': well_row.get('reasons', [])}
+        slot['grants'].append(grant_view)
+        if grant.get('state') == 'active' and remaining:
+            slot['unused_reserved_sl'] = str(q(slot['unused_reserved_sl']) + remaining)
+        elif grant.get('state') == 'closed':
+            slot['closed_unused_sl'] = str(q(slot['closed_unused_sl']) + remaining)
+    for slot in branch_occupancy.values():
+        slot['grants'].sort(key=lambda row: row['grant'])
     return {'consistent': not differences, 'differences': differences, 'faces': faces,
             'liquid_liters': {key: str(liters[key]) for key in state.get('position', {})},
             'liquid_origins': {key: {k: str(v) for k,v in vals.items()} for key, vals in origins.items()},
             'gas_windows_sl': {key: {k: str(v) for k,v in row.items()} for key,row in windows.items()},
             'gas_wells_sl': {key: {k: str(v) for k,v in row.items()} for key,row in wells.items()},
+            'branch_occupancy_sl': branch_occupancy,
             'gas_commitments': state.get('grant', {}), 'pump_commitments': state.get('pump_plan', {}),
             'haul_commitments': state.get('trip', {}), 'postings': postings,
+            'survey_groups': state.get('survey_group', {}),
             'pending': {k: state.get(k, {}) for k in ('pending_liquid', 'rain_difference', 'trip_difference', 'flare_difference')},
             'commands': events}

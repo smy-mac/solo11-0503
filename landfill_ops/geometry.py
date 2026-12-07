@@ -2,6 +2,7 @@
 from .store import number, q, qty, require
 from .coupling import refresh_faces
 from . import cell
+from . import survey_group
 
 
 def layers(tx, face):
@@ -29,6 +30,9 @@ def coverage_history(tx, face_id):
 def compact(tx, d):
     loose, mass, volume = (qty(d[key], True) for key in ('loose', 'mass', 'volume'))
     _, face = cell.work(tx, d, 'compact')
+    pending_groups = survey_group.open_groups_for_face(tx, d['face'])
+    require(not pending_groups, 'survey_group_pending',
+            group=pending_groups[0]['id'] if pending_groups else None)
     batch = tx.get('batch', d['batch'])
     require(batch['face'] == d['face'], 'batch_wrong_face')
     require(loose <= q(batch['loose']) and mass <= q(batch['mass']), 'batch_spent')
@@ -78,8 +82,15 @@ def damage(tx, d):
 
 
 def survey(tx, d):
+    # 带控制点误差区间的复测申报是成组复测，交由组约束求解办理；
+    # 不带 errors 的仍是原有的逐层确定边界确值复测。
+    if isinstance(d.get('errors'), dict):
+        return survey_group.submit(tx, d)
     key = d['face']
     face = tx.get('face', key)
+    if d.get('bounds'):
+        busy = survey_group.find_open_group_for_layers(tx, [row['layer'] for row in d['bounds']])
+        require(busy is None, 'survey_group_pending', group=busy)
     prior = layers(tx, key)
     bounds = [(row['layer'], number(row['bottom']), number(row['top'])) for row in d['bounds']]
     evidence = tx.evidence(f'survey:{key}', d)
