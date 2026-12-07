@@ -48,6 +48,8 @@ python3 -B -m unittest
 | `gas configure` | `flares` 含 `capacity`，`branches` 含 `flare`、`capacity`，`wells` 含 `layer`、`branch`、`sump`、可用的 `exception` 及阈值，见下表 |
 | `gas observe / group / extract` | 井况给 `well`、`layer`、`geometry`、`repair_generation`、`mouth_mm`、`depth_mm`、`screen_low`、`screen_high`、`vacuum_pa`、`methane`、`oxygen`、`other`、`liquid_mm`。井组给 `id`、`window`、`requests`。实抽给 `well`、`group`、`window`、`sl`、气体比例、`liquid_mm`、`condensate_liters` |
 | `gas flare-receipt / repair / restore` | 火炬给 `flare`、`window`、`kind`。处置给 `share`、`sl`，燃烧另给 `interval`。修井给 `well`、`screen_low`、`screen_high`、`condensate_liters`。复役给 `well`、`repair` |
+| `gas quota-config` | 可选的火炬未燃甲烷额度：`flare`、`limit_methane`（任意连续 60 分钟半开窗口内记作未燃的甲烷标准升上限，按气份实抽登记的甲烷比例精确换算）、`window_minutes`（默认 60）、`policy`（`busy_aware` 默认 / `earliest`）、`busy` 已知繁忙时段 `[{id,start,end}]`（仅作选时依据，不是硬约束）。可重复提交修订；未配置的旧账不启用额度核算 |
+| `gas booking-group / booking-cancel` | 成组预约：`id` 组身份、`flare`、`requests` 为成员列表，每成员给 `id`（预约身份）、`share`（已实抽气份）、`sl`（交接标准升数）、`candidates`（有限个带时区候选时刻，不得早于签发或实抽），可选 `policy`、`busy`。整组联合求解：任一组合不满足全部滚动窗口、实物余额或“一份气一条在约”即整组退回且不留账；成功则整体入账，返回每笔 `chosen`、候选序号与 `selection_options` 排序依据。`booking-cancel` 给 `id` 撤销预约（含冲突预约） |
 
 | 阈值字段 | 单位与判定方向 |
 |---|---|
@@ -69,6 +71,18 @@ python3 -B -m unittest
 ```
 
 空库首次执行返回 `accepted: true`、`state: "accepted"`、`seq: 1`，`updated` 包含 `well:S`、`position:well:S` 及 `opening:survey-opening-S`。随后用 `liquid inspect` 提交 `{"request":"head-S","at":"2042-01-01T00:01:00Z","well":"S","generation":1,"balance_seq":1,"mm":30}`，可查看 `state: "verified"`。
+
+## 火炬未燃甲烷额度与成组预约
+
+`gas quota-config` 为某火炬开启离线核算：同一火炬任意连续 60 分钟**半开**窗口 `[t, t+60min)` 内，记作未燃的甲烷不得超过 `limit_methane`。恰隔 60 分钟的两笔分属相邻半开窗口，不共占同一窗口；负载恰等于上限可入账，严格超过才拒绝。所有甲烷量按 `gas_share` 实抽时登记的甲烷比例以 `Fraction` 精确换算。
+
+占额度的只有两类量：已入账的 `unburned` 火炬回执（含事后补录），以及已签发未兑现的 `gas_booking`（`active` 与 `conflict` 都占；`cancelled/fulfilled/closed_short` 不占）。已燃回执只扣 `gas_share.remaining`、不占额度；燃烧扣减会让在约气份的有效待交量收缩为 `min(预约未交升数, 气份当前余额)`，因此重开账后原预约时刻不变、占用随实物收缩。未配置 `quota_config` 的库行为与旧版完全一致：实抽与火炬回执照旧，新预约动作退化为只校验实物余额与一份气一条在约（无窗口上限）。
+
+成组预约是原子裁定：搜索整组候选时刻的全部可行分配（DFS 剪枝 + 全窗口复核），不存在“先签 A 再发现 B 无路”的部分落账；已公布的在先预约时刻作为固定负载参与核算，组内方案不得挪动它们。默认选时策略 `busy_aware` 是稳定全序：先在全部可行组合中最小化各笔前向 60 分钟足迹与已知繁忙时段的重叠总量，再按所选时刻的字典序最早排列，最后按候选顺序定序；`earliest` 则直接取字典序最早方案。繁忙时段只影响排序：唯一候选落在繁忙时段内且额度充足时仍签发。每笔预约的 `selection_basis` 与组文档的 `selection_options`（含每个方案的繁忙重叠与是否选中）随命令结果和 `changes` 留痕。
+
+兑现沿用原火炬回执入口：`gas.flare-receipt` 的 `kind=unburned` 可带 `booking` 引用原预约，仍执行气份归属、`tx.at` 不早于实抽、回执身份幂等等原有检查；累计兑现不超过预约量，回执入账后实际未燃接替预约占量并重算冲突。补录的实际未燃若使已公布预约超载，相关预约自动置为 `conflict` 并记录 `conflict_windows`（窗口起止、负载、上限、成员），时刻不变、不当作已排放，且其额度继续被占用以防新约抢占；值班员用 `gas booking-cancel` 撤销后可凭新预约重办。
+
+核对入口：`gas show --id <预约id> [--seq N|--at ...]` 可双截止回看预约与冲突状态；`audit` 的实物余额复核不变；`gas.quota_report(db, at=..., seq=...)` 返回每火炬的配置、占用条目、超载窗口、预约有效待交甲烷与实际未燃明细。完整受理与兑现情节见 `tests/test_gas_quota_bookings.py`（`python3 -B -m unittest tests.test_gas_quota_bookings -v`），一键临时 SQLite 演练与两份交班报告见 `python3 -B scripts/verify_gas_quota_workbench.py [工作目录]`。
 
 ## 状态与复核
 
